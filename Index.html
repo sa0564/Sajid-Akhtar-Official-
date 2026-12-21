@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#183b35">
+<title>ساجد اختر | میری شاعری</title>
+<style>
+:root{--green:#183b35;--gold:#c9a45c;--paper:#fbf8f1;--ink:#24332f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;line-height:2}
+header{background:linear-gradient(135deg,#183b35,#28564b);color:#fff;text-align:center;padding:34px 16px 28px;border-bottom:4px solid var(--gold)}
+header h1{font-size:30px;margin:0 0 4px}
+header p{margin:0;color:#eee4d0;font-size:15px}
+main{max-width:760px;margin:22px auto;padding:0 14px}
+.panel,.poem{background:#fff;border:1px solid #e8e0d1;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 5px 18px #183b350d}
+h2{font-size:21px;color:var(--green);margin:0 0 12px}
+label{display:block;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9d1c3;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
+textarea{min-height:135px;resize:vertical}
+button{font:inherit;border:0;border-radius:10px;padding:9px 15px;cursor:pointer}
+.primary{background:var(--green);color:white;width:100%;margin-top:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{background:#f2eee5;color:var(--green)}
+.actions .like{color:#a12d45}
+.poem h3{font-size:20px;margin:0;color:var(--green)}
+.poem .kind{color:#8a744e;font-size:13px}
+.poem .words{white-space:pre-wrap;font-size:18px;margin:12px 0}
+.poem .count{font-size:13px;color:#777}
+.empty{text-align:center;color:#777;padding:22px}
+footer{text-align:center;color:#8b806e;padding:20px;font-size:13px}
+.note{font-size:13px;color:#746b5d;margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>ساجد اختر</h1>
+  <p>میری شاعری — لفظوں کا اپنا جہاں</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>نئی تخلیق شامل کریں</h2>
+    <form id="poemForm">
+      <label for="title">عنوان</label>
+      <input id="title" placeholder="غزل یا نظم کا عنوان" required>
+      <label for="kind">صنف</label>
+      <select id="kind">
+        <option>غزل</option><option>نظم</option><option>نعت</option>
+        <option>منقبت</option><option>قطعہ</option><option>دیگر</option>
+      </select>
+      <label for="words">اپنی شاعری یہاں لکھیں</label>
+      <textarea id="words" placeholder="اپنے اشعار یہاں تحریر کریں..." required></textarea>
+      <button class="primary" type="submit">محفوظ کریں</button>
+    </form>
+    <p class="note">آپ کی شاعری اسی براؤزر اور موبائل میں محفوظ ہوگی۔</p>
+  </section>
+
+  <section>
+    <h2>میری تخلیقات</h2>
+    <div id="poems"></div>
+  </section>
+</main>
+<footer>© ساجد اختر — تمام حقوق محفوظ ہیں</footer>
+<script>
+const STORAGE_KEY = "sajid-akhtar-poetry-v1";
+let poems = [];
+try { poems = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch(e) { poems = []; }
+
+const form = document.getElementById("poemForm");
+const list = document.getElementById("poems");
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(poems));
+}
+function render() {
+  list.innerHTML = "";
+  if (!poems.length) {
+    list.innerHTML = '<div class="panel empty">ابھی کوئی شاعری شامل نہیں کی گئی۔<br>اوپر فارم میں اپنی پہلی تخلیق لکھیے۔</div>';
+    return;
+  }
+  poems.forEach((poem, index) => {
+    const card = document.createElement("article");
+    card.className = "poem";
+    const heading = document.createElement("h3");
+    heading.textContent = poem.title;
+    const kind = document.createElement("div");
+    kind.className = "kind";
+    kind.textContent = poem.kind;
+    const words = document.createElement("div");
+    words.className = "words";
+    words.textContent = poem.words;
+    const count = document.createElement("div");
+    count.className = "count";
+    count.textContent = "پسند: " + (poem.likes || 0);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const like = document.createElement("button");
+    like.className = "like";
+    like.textContent = "❤️ پسند کریں";
+    like.onclick = () => { poem.likes = (poem.likes || 0) + 1; saveData(); render(); };
+    const share = document.createElement("button");
+    share.textContent = "شیئر کریں";
+    share.onclick = async () => {
+      const text = poem.title + "\n" + poem.words + "\n— ساجد اختر";
+      if (navigator.share) {
+        try { await navigator.share({title: poem.title, text}); } catch(e) {}
+      } else {
+        try { await navigator.clipboard.writeText(text); alert("شاعری کا متن کاپی ہوگیا۔ اب اسے جہاں چاہیں پیسٹ کرکے شیئر کریں۔"); }
+        catch(e) { alert(text); }
+      }
+    };
+    const remove = document.createElement("button");
+    remove.textContent = "حذف کریں";
+    remove.onclick = () => {
+      if (confirm("کیا آپ یہ شاعری حذف کرنا چاہتے ہیں؟")) {
+        poems.splice(index, 1); saveData(); render();
+      }
+    };
+    actions.append(like, share, remove);
+    card.append(heading, kind, words, count, actions);
+    list.appendChild(card);
+  });
+}
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  poems.unshift({
+    title: document.getElementById("title").value.trim(),
+    kind: document.getElementById("kind").value,
+    words: document.getElementById("words").value.trim(),
+    likes: 0
+  });
+  saveData();
+  form.reset();
+  render();
+  alert("آپ کی شاعری محفوظ ہوگئی۔");
+});
+render();
+</script>
+</body>
+</html>
